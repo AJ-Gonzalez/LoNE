@@ -322,19 +322,32 @@ class LoneModel:
         self._tokens.extend(ids)
 
     def _logits_all(self, hidden: np.ndarray) -> np.ndarray:
-        """Logits for the rows of `hidden`, one row per position, as (rows, vocab)."""
+        """Logits for the rows of `hidden`, one row per position, as (rows, vocab).
+
+        The head graph has a fixed `head_seq`-row input, and rows are independent of each other,
+        so a longer `hidden` runs as consecutive `head_seq`-row slices — a prefill pass is
+        `prefill_len` rows and can be longer than the head — and a short slice is padded by
+        repeating its last row. Padding always sits at the end, so the first `rows` rows of the
+        result carry the real positions.
+        """
         rows = hidden.shape[1]
-        if rows < self.head_seq:
-            # The head is a static shape; rows are independent, so a repeat is free of meaning.
-            hidden = np.repeat(hidden[:, -1:, :], self.head_seq, axis=1)
-        parts = [
-            model.predict({"hidden": hidden})["logits"].astype(np.float32)
-            for model, _ in zip(self._heads, self._head_ranges)
-        ]
-        return np.concatenate(parts, axis=-1)[0, -rows:]
+        out = []
+        for start in range(0, rows, self.head_seq):
+            block = hidden[:, start : start + self.head_seq, :]
+            if block.shape[1] < self.head_seq:
+                pad = np.repeat(block[:, -1:, :], self.head_seq - block.shape[1], axis=1)
+                block = np.concatenate([block, pad], axis=1)
+            parts = [
+                model.predict({"hidden": block})["logits"].astype(np.float32)
+                for model, _ in zip(self._heads, self._head_ranges)
+            ]
+            out.append(np.concatenate(parts, axis=-1))
+        return np.concatenate(out, axis=1)[0, :rows]
 
     def _logits(self) -> np.ndarray:
-        return self._logits_all(self._hidden)[-1]
+        # Sampling reads only the last position: one head call, even when the state ends on a full
+        # prefill pass whose `_hidden` holds `prefill_len` rows.
+        return self._logits_all(self._hidden[:, -1:, :])[-1]
 
     def _load_model(self, path: str):
         """Load one mlpackage, tracking the compiled copy Core ML leaves in `$TMPDIR`.

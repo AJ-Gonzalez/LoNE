@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **A prompt ending on a full prefill pass no longer breaks sampling (issue #5).** `feed` runs
+  `prefill_len` tokens through the prefill graph while at least that many remain, so a prompt
+  whose length is an exact multiple of `--prefill` ends with `_hidden` holding `prefill_len` rows;
+  the 1-row LM head then rejected them (`MultiArray shape (1 x 64 x 2048) does not match (1 x 1 x
+  2048)`). `_logits_all` now runs the head in `head_seq`-row slices, and `_logits` reads only the
+  last row, so `prefill` + sampling, `generate`, `lone verify --max-new-tokens` and `verify` all
+  work at any prompt length. Rows after the last real position are padding and are dropped.
+
 ## 0.2.0
 
 - **`lone harness`.** One turn of a [Diverge](https://github.com/divergenetwork/Diverge)
