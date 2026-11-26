@@ -3,10 +3,10 @@ class LoneAne < Formula
 
   desc "Run LFM3 and LFM2.5 on the Apple Neural Engine"
   homepage "https://github.com/AJ-Gonzalez/LoNE"
-  url "https://github.com/AJ-Gonzalez/LoNE/archive/refs/tags/v0.2.0.tar.gz"
-  sha256 "c7c8c2d3e0e856820476768fa0ab5d02151c4cba9a4249057b2e9a3e751755af"
+  url "https://github.com/AJ-Gonzalez/LoNE/archive/refs/tags/v0.2.1.tar.gz"
+  sha256 "b0ce3552e74f44a86af412ac6c45f0ee2d2ae8009aca1c4f904aac06c147db90"
   license "Apache-2.0"
-  version "0.2.0"
+  version "0.2.1"
 
   depends_on "python@3.12"
   depends_on :macos => :sequoia
