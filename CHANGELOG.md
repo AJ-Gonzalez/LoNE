@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 - **A prompt ending on a full prefill pass no longer breaks sampling (issue #5).** `feed` runs
   `prefill_len` tokens through the prefill graph while at least that many remain, so a prompt
@@ -9,6 +9,10 @@
   2048)`). `_logits_all` now runs the head in `head_seq`-row slices, and `_logits` reads only the
   last row, so `prefill` + sampling, `generate`, `lone verify --max-new-tokens` and `verify` all
   work at any prompt length. Rows after the last real position are padding and are dropped.
+- Verified on the issue's configuration, LFM3-1.7B LUT8 at ctx 2048 / prefill 64: 64- and
+  128-token prompts, `generate`, and one-row-per-position `verify` all run; `lone verify`
+  against the HF reference on a 64-token prompt gives logits cosine 0.9974, argmax match and
+  8/8 identical greedy tokens.
 
 ## 0.2.0
 
